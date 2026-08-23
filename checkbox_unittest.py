@@ -1,40 +1,30 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-import unittest
+from playwright.sync_api import Page, expect
 
 
-class TestCheckBox(unittest.TestCase):
+def test_check_boxes(page: Page):
+    # Set window size
+    page.set_viewport_size({"width": 1250, "height": 850})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1250, 850)
-        self.driver.implicitly_wait(10)
+    # Navigate to the home page
+    page.goto("https://the-internet.herokuapp.com")
 
-    def tearDown(self):
-        self.driver.quit()
+    # Find the link text to the specific page and click it
+    page.get_by_role("link", name="Checkboxes").click()
 
-    def test_check_boxes(self):
-        # find the link text to the specific page
-        self.driver.find_element(By.LINK_TEXT, "Checkboxes").click()
-        # find and define first checkbox
-        check_box_1 = self.driver.find_element(By.XPATH, '//*[@id="checkboxes"]/input[1]')
-        # click the first checkbox
-        check_box_1.click()
-        # get the specific attribute for the checkbox
-        box1_attribute = check_box_1.get_attribute("checked")
-        # assert to test the code
-        self.assertIsNotNone(box1_attribute, "The first box did not changed its status !!")
-        # time.sleep(4)
-        # test the 2-nd checkbox
-        # the 2nd box is checked by default
-        check_box_2 = self.driver.find_element(By.XPATH, '//*[@id="checkboxes"]/input[2]')
-        check_box_2.click()
-        box2_attribute = check_box_2.text
-        self.assertEqual(box2_attribute, "", "The 2nd box did not change its status !!")
+    # Find and define the first checkbox
+    checkbox_1 = page.get_by_role("checkbox").nth(0)
 
+    # Click the first checkbox
+    checkbox_1.click()
 
-""" you cant pass the .get_attribute("some string") to be used for box2 because """
-""" if the attribute of box2 is not present it will return None """
-""" if the attribute is pressent but has an empty value it will still return None """
-""" so extract the text, user assertEqual and pass an empty string as condition """
+    # Assert that the first checkbox is checked
+    expect(checkbox_1).to_be_checked()
+
+    # Find and define the second checkbox (checked by default)
+    checkbox_2 = page.get_by_role("checkbox").nth(1)
+
+    # Click the second checkbox to uncheck it
+    checkbox_2.click()
+
+    # Assert that the second checkbox is unchecked
+    expect(checkbox_2).not_to_be_checked()
