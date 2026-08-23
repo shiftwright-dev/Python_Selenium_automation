@@ -1,42 +1,26 @@
-import time
-import unittest
-from selenium import webdriver
-from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.common.by import By
+from playwright.sync_api import Page, expect
 
 
-class TestInput(unittest.TestCase):
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1000, 850)
-        self.driver.implicitly_wait(10)
+def test_input_field(page: Page):
+    # Navigate to the home page
+    page.goto("https://the-internet.herokuapp.com")
+    page.set_viewport_size({"width": 1000, "height": 850})
 
-    def tearDown(self):
-        self.driver.quit()
+    # Click on the "Inputs" link
+    page.get_by_role("link", name="Inputs").click()
 
-    def test_input_field(self):
-        input_page = self.driver.find_element(By.LINK_TEXT, "Inputs")
-        input_page.click()
-        input_field = self.driver.find_element(By.CSS_SELECTOR, "input[type='number']")
-        # define a value to be sent in the input field
-        test_value = 1234567
-        input_field.send_keys(test_value)
-        # add the below time.sleep to the code to see the test value being sent in the field
-        time.sleep(2)
+    # Locate the number input field
+    input_field = page.get_by_role("spinbutton")
 
-        # find the value of the input field and assert it
-        input_value = input_field.get_attribute("value")
-        self.assertEqual(str(test_value), input_value)
+    # Define a value to be sent in the input field
+    test_value = 1234567
+    input_field.fill(str(test_value))
 
-        # test the arrow up or arrow down keys based on preference
-        # for arrow up add =>  +1 , for arrow down subtract => -1
-        input_field.send_keys(Keys.ARROW_UP)
-        # add the below time.sleep to the code to see arrow interaction in the field
-        time.sleep(2)
-        updated_value = input_field.get_attribute("value")
-        self.assertEqual(str(test_value + 1), updated_value)
+    # Assert the value of the input field
+    expect(input_field).to_have_value(str(test_value))
 
+    # Press ArrowUp to increment the value
+    input_field.press("ArrowUp")
 
-if __name__ == "__main__":
-    unittest.main()
+    # Assert the updated value
+    expect(input_field).to_have_value(str(test_value + 1))

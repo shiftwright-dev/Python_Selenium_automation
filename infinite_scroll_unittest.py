@@ -1,55 +1,37 @@
-import time
-import unittest
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
+from playwright.sync_api import Page
 
 
-class TestInfiniteScroll(unittest.TestCase):
+def test_infinite_scroll(page: Page):
+    # Set window size to match legacy setup
+    page.set_viewport_size({"width": 1000, "height": 850})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1000, 850)
-        self.driver.implicitly_wait(10)
+    # Navigate to the internet herokuapp
+    page.goto("https://the-internet.herokuapp.com")
 
-    def tearDown(self):
-        self.driver.quit()
+    # Click on the "Infinite Scroll" link
+    page.get_by_role("link", name="Infinite Scroll").click()
 
-    def test_infinite_scroll(self):
-        infinite_scroll_page = self.driver.find_element(By.LINK_TEXT, "Infinite Scroll")
-        infinite_scroll_page.click()
+    # Get the initial scroll value
+    initial_scroll_value = page.evaluate("document.body.scrollHeight")
 
-        # make a nested function in order to call it multiple times
-        # allows the user to scroll as many times as wanted during test
-        def scroll_down(elem, num):
-            for _ in range(num):
-                time.sleep(.01)
-                elem.send_keys(Keys.PAGE_DOWN)
+    prev_height = initial_scroll_value
+    # Scroll down up to 10 times
+    for _ in range(10):
+        page.keyboard.press("PageDown")
+        # Wait time between each scroll down - 0.3 seconds
+        page.wait_for_timeout(300)
 
-        # wait time between each scroll down - can be modified, counted in seconds
-        scroll_pause_time = 0.3
-        body = self.driver.find_element(By.XPATH, "/html/body")
+        current_height = page.evaluate("document.body.scrollHeight")
+        # Check if scrollable space got larger
+        if current_height == prev_height:
+            break
+        prev_height = current_height
 
-        # get the initial scroll value
-        initial_scroll_value = body.get_attribute("scrollHeight")
+    # Get a final value and print for comparison reasons
+    final_scroll_value = page.evaluate("document.body.scrollHeight")
+    print(
+        f"Initial Value : {initial_scroll_value} and Final Value : {final_scroll_value}"
+    )
 
-        prev_height = initial_scroll_value
-        # range to be able to tell how many scrolls would be performed
-        for i in range(10):
-            scroll_down(body, 1)
-            time.sleep(scroll_pause_time)
-
-            current_height = body.get_attribute("scrollHeight")
-            # Check if scrollable space got larger
-            if current_height == prev_height:
-                break
-            prev_height = current_height
-
-        # get a final value and print for comparison reasons
-        final_scroll_value = body.get_attribute("scrollHeight")
-        print(f"Initial Value : {initial_scroll_value} and Final Value : {final_scroll_value}")
-
-
-if __name__ == "__main__":
-    unittest.main()
+    # Verify that the page successfully scrolled and loaded more content
+    assert final_scroll_value > initial_scroll_value

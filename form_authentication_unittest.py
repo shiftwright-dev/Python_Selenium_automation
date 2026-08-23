@@ -1,35 +1,28 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-import unittest
-import time 
+from playwright.sync_api import Page, expect
 
 
-class TestFormAuthentication(unittest.TestCase):
+def test_form_authentication_login(page: Page):
+    # Set viewport size to match the original window size (1000, 750)
+    page.set_viewport_size({"width": 1000, "height": 750})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1000, 750)
-        self.driver.implicitly_wait(10)
+    # Navigate to the internet herokuapp home page
+    page.goto("https://the-internet.herokuapp.com")
 
-    def tearDown(self):
-        self.driver.quit()
+    # Click on the "Form Authentication" link
+    page.get_by_role("link", name="Form Authentication").click()
 
-    def test_form_authentication_login(self):
-        self.driver.find_element(By.LINK_TEXT, "Form Authentication").click()
-        
-        self.driver.find_element(By.ID, "username").send_keys("tomsmith")
-        self.driver.find_element(By.ID, "password").send_keys("SuperSecretPassword!")
+    # Fill in the credentials
+    page.get_by_label("Username").fill("tomsmith")
+    page.get_by_label("Password").fill("SuperSecretPassword!")
 
-        time.sleep(1)
-        self.driver.find_element(By.CSS_SELECTOR, "#login > button").click()
-        login_message = self.driver.find_element(By.XPATH, '//*[@id="content"]/div/h4')
+    # Click the Login button
+    page.get_by_role("button", name="Login").click()
 
-        self.assertEqual(login_message.text, "Welcome to the Secure Area. When you are done click logout below.")
-       
-        self.driver.find_element(By.XPATH, '//*[@id="content"]/div/a').click()
-        time.sleep(2)
+    # Verify the welcome message in the secure area
+    login_message = page.get_by_role("heading", level=4)
+    expect(login_message).to_have_text(
+        "Welcome to the Secure Area. When you are done click logout below."
+    )
 
-if __name__ == "__main__":
-    unittest.main()
-
+    # Click the Logout button
+    page.get_by_role("link", name="Logout").click()
