@@ -1,32 +1,27 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.common.exceptions import NoSuchElementException
-import unittest
+import pytest
+from playwright.sync_api import Page, expect
 
 
-class TestGeolocation(unittest.TestCase):
-
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1000, 850)
-        self.driver.implicitly_wait(10)
-
-    def tearDown(self):
-        self.driver.quit()
-
-    def test_geolocation(self):
-        geolocation_page = self.driver.find_element(By.LINK_TEXT, "Geolocation")
-        geolocation_page.click()
-        self.driver.find_element(By.CSS_SELECTOR, "#content > div > button").click()
-        google_link = self.driver.find_element(By. XPATH, '//*[@id="map-link"]/a')
-        # make a try bloc to raise assertion that the Google link  is present after getting the geolocation
-        # use the no such element to catch the exception
-        try:
-            assert google_link.is_displayed()
-        except NoSuchElementException:
-            raise AssertionError(f"{google_link} is not present on the page")
+@pytest.fixture(scope="function")
+def browser_context_args(browser_context_args):
+    return {
+        **browser_context_args,
+        "permissions": ["geolocation"],
+        "geolocation": {"latitude": 37.774929, "longitude": -122.419416},
+        "viewport": {"width": 1000, "height": 850},
+    }
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_geolocation(page: Page):
+    # Navigate to the home page
+    page.goto("https://the-internet.herokuapp.com")
+
+    # Click on the Geolocation link
+    page.get_by_role("link", name="Geolocation").click()
+
+    # Click the "Where am I?" button to trigger geolocation retrieval
+    page.get_by_role("button", name="Where am I?").click()
+
+    # Verify that the Google Maps link is displayed
+    google_link = page.locator("#map-link a")
+    expect(google_link).to_be_visible()
