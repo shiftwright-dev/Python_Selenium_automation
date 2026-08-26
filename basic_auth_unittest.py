@@ -1,26 +1,22 @@
-import unittest
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.wait import WebDriverWait
+import pytest
+from playwright.sync_api import Page, expect
 
 
-class TestBasicAuth(unittest.TestCase):
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.wait = WebDriverWait(self.driver, 10)
-        self.driver.set_window_size(1250, 850)
+def test_basic_auth(page: Page):
+    # Set window size to match the legacy test's window size
+    page.set_viewport_size({"width": 1250, "height": 850})
 
-    def tearDown(self):
-        self.driver.quit()
+    # Navigate to the home page
+    page.goto("https://the-internet.herokuapp.com")
 
-    def test_basic_auth(self):
-        self.driver.find_element(By.LINK_TEXT, 'Basic Auth').click()
-        self.driver.get('https://admin:admin@the-internet.herokuapp.com/basic_auth')
-        successful_authentication = "Congratulations! You must have the proper credentials."
-        self.assertTrue(successful_authentication in self.driver.page_source,
-                        f"Expected message '{successful_authentication}' not found on the page.")
+    # Click on the 'Basic Auth' link
+    page.get_by_role("link", name="Basic Auth").click()
 
+    # Navigate to the basic auth URL with embedded credentials
+    page.goto("https://admin:admin@the-internet.herokuapp.com/basic_auth")
 
-if __name__ == '__main__':
-    unittest.main()
+    # Verify the successful authentication message is present on the page
+    successful_authentication = (
+        "Congratulations! You must have the proper credentials."
+    )
+    expect(page.locator("body")).to_contain_text(successful_authentication)
