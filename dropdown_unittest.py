@@ -1,29 +1,20 @@
-import unittest
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import Select
+import pytest
+from playwright.sync_api import Page, expect
 
 
-class DropdownTest(unittest.TestCase):
+def test_dropdown(page: Page):
+    # Navigate to the dropdown page
+    page.goto("https://the-internet.herokuapp.com/dropdown")
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get("https://the-internet.herokuapp.com/dropdown")
+    dropdown = page.locator("#dropdown")
 
-    def test_dropdown(self):
-        dropdown = self.driver.find_element(By.ID, "dropdown")
-        # get all the options in the dropdown
-        options = Select(dropdown).options
-        # assert how many options you have in the dropdown i.e. 3
-        self.assertEqual(len(options), 3)
-        # select the first option based on the idex i.e. - index number can be adjusted
-        Select(dropdown).select_by_index(0)
-        # assert that the first option is selected
-        self.assertEqual(Select(dropdown).first_selected_option.text, "Please select an option")
+    # Assert how many options you have in the dropdown i.e. 3
+    options = dropdown.locator("option")
+    expect(options).to_have_count(3)
 
-    def tearDown(self):
-        self.driver.quit()
+    # Select the first option based on the index i.e. 0
+    dropdown.evaluate("el => el.selectedIndex = 0")
 
-
-if __name__ == "__main__":
-    unittest.main()
+    # Assert that the first option is selected by checking its text
+    selected_text = dropdown.evaluate("el => el.options[el.selectedIndex].text")
+    assert selected_text == "Please select an option"

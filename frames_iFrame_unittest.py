@@ -1,47 +1,35 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
-import unittest
-import time 
+from playwright.sync_api import Page, expect
 
 
-class TestFramesiFrame(unittest.TestCase):
+def test_frames_i_frame(page: Page):
+    # Navigate to the application and set the viewport size
+    page.goto("https://the-internet.herokuapp.com")
+    page.set_viewport_size({"width": 1250, "height": 850})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1250, 850)
-        self.driver.implicitly_wait(10)
-        
-    def tearDown(self):
-        self.driver.quit()
+    # Navigate to Frames -> iFrame
+    page.get_by_role("link", name="Frames", exact=True).click()
+    page.get_by_role("link", name="iFrame").click()
 
-    def test_frames_iFrame(self):
+    # Locate the iframe
+    iframe = page.frame_locator("#mce_0_ifr")
 
-        self.driver.find_element(By.LINK_TEXT, "Frames").click()
-        self.driver.find_element(By.LINK_TEXT, "iFrame").click()
+    # Find the element within the iframe using the text
+    edit_box = iframe.get_by_text("Your content goes here.")
+    expect(edit_box).to_be_visible()
 
-        iframe = self.driver.find_element(By.TAG_NAME, "iframe")
-            # switch to the iFrame after page loades
-        self.driver.switch_to.frame(iframe)
-      
-            # find the element within the iframe using the text
-        edit_box = self.driver.find_element(By.XPATH, "//*[text()='Your content goes here.']")
-        
-        edit_box.send_keys(Keys.CONTROL,'a')
-        edit_box.send_keys(Keys.BACKSPACE)
-        time.sleep(1)
-            # find the updated element 
-            ### using the same method but with empty string does not work  ###
-        updated_edit_box = self.driver.find_element(By.XPATH, '//*[@id="tinymce"]')
-            ### send the test text ###
-        updated_edit_box.send_keys("This is an Automated Test !!")
-        updated_edit_box.send_keys(Keys.CONTROL,'a')
-        updated_edit_box.send_keys(Keys.CONTROL,'b')
-        updated_edit_box.click()
+    # Clear the text using keyboard shortcuts
+    edit_box.click()
+    edit_box.press("Control+A")
+    edit_box.press("Backspace")
 
-        # time.sleep(1)
+    # Find the updated element by ID and type the new text
+    updated_edit_box = iframe.locator("#tinymce")
+    updated_edit_box.press_sequentially("This is an Automated Test !!")
 
-if __name__ == "__main__":
-    unittest.main()
+    # Select all text and apply bold formatting
+    updated_edit_box.press("Control+A")
+    updated_edit_box.press("Control+B")
+    updated_edit_box.click()
 
+    # Verify the text was updated successfully
+    expect(updated_edit_box).to_have_text("This is an Automated Test !!")
