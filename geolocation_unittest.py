@@ -1,32 +1,24 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.common.exceptions import NoSuchElementException
-import unittest
+import pytest
+from playwright.sync_api import Page, expect
 
 
-class TestGeolocation(unittest.TestCase):
+def test_geolocation(page: Page):
+    # Grant geolocation permissions and set a mock location to ensure the browser can retrieve coordinates
+    page.context.grant_permissions(["geolocation"], origin="https://the-internet.herokuapp.com")
+    page.context.set_geolocation({"latitude": 48.8584, "longitude": 2.2945})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1000, 850)
-        self.driver.implicitly_wait(10)
+    # Set window size
+    page.set_viewport_size({"width": 1000, "height": 850})
 
-    def tearDown(self):
-        self.driver.quit()
+    # Navigate to the home page
+    page.goto("https://the-internet.herokuapp.com")
 
-    def test_geolocation(self):
-        geolocation_page = self.driver.find_element(By.LINK_TEXT, "Geolocation")
-        geolocation_page.click()
-        self.driver.find_element(By.CSS_SELECTOR, "#content > div > button").click()
-        google_link = self.driver.find_element(By. XPATH, '//*[@id="map-link"]/a')
-        # make a try bloc to raise assertion that the Google link  is present after getting the geolocation
-        # use the no such element to catch the exception
-        try:
-            assert google_link.is_displayed()
-        except NoSuchElementException:
-            raise AssertionError(f"{google_link} is not present on the page")
+    # Click on the Geolocation link
+    page.get_by_role("link", name="Geolocation").click()
 
+    # Click the "Where am I?" button
+    page.get_by_role("button", name="Where am I?").click()
 
-if __name__ == "__main__":
-    unittest.main()
+    # Verify that the Google Maps link is displayed after getting the geolocation
+    google_link = page.locator("#map-link a")
+    expect(google_link).to_be_visible()

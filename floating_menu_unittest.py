@@ -1,38 +1,19 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
-from selenium.common.exceptions import NoSuchElementException
-import unittest
+from playwright.sync_api import Page, expect
 
 
-class TestFloatMenu(unittest.TestCase):
+def test_floating_menu(page: Page):
+    # Set window size
+    page.set_viewport_size({"width": 1000, "height": 750})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1000, 750)
-        self.driver.implicitly_wait(10)
+    # Navigate to the home page
+    page.goto("https://the-internet.herokuapp.com")
 
-    def tearDown(self):
-        self.driver.quit()
+    # Click on "Floating Menu" link
+    page.get_by_role("link", name="Floating Menu").click()
 
-    def test_floating_menu(self):
-        floating_page = self.driver.find_element(By.LINK_TEXT, "Floating Menu")
-        floating_page.click()
-        body = self.driver.find_element(By. XPATH, '/html/body')
-        # use the END key to instantly scroll at the bottom of the page
-        body.send_keys(Keys.END)
-        # if there are multiple elements on the float menu they can be tested:
-        # by changing the [1] to the number of the element you want to test
-        # in this case 1 = Home, 2 = News, 3 = Contact, 4 = About
-        floating_element = self.driver.find_element(By. XPATH, '//*[@id="menu"]/ul/li[1]/a')
-        # make a try bloc to raise assertion that the tested element is still present even after the scroll down
-        # use the no such element to catch the exception
-        try:
-            assert floating_element.is_displayed()
-        except NoSuchElementException:
-            raise AssertionError(f"{floating_element} is not present on the page")
+    # Scroll to the bottom of the page
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
 
-
-if __name__ == "__main__":
-    unittest.main()
+    # Verify the floating menu element (Home link) is still visible after scrolling
+    floating_element = page.locator("#menu").get_by_role("link", name="Home")
+    expect(floating_element).to_be_visible()

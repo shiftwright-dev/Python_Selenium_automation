@@ -1,35 +1,20 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.common.exceptions import NoSuchElementException
-import unittest
+from playwright.sync_api import Page, expect
 
 
-class TestHovers(unittest.TestCase):
+def test_hovers(page: Page):
+    # Set window size to match legacy test
+    page.set_viewport_size({"width": 1000, "height": 850})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1000, 850)
-        self.driver.implicitly_wait(10)
+    # Navigate to the-internet homepage
+    page.goto("https://the-internet.herokuapp.com")
 
-    def tearDown(self):
-        self.driver.quit()
+    # Click on the "Hovers" link
+    page.get_by_role("link", name="Hovers").click()
 
-    def test_hovers(self):
-        hovers_page = self.driver.find_element(By.LINK_TEXT, "Hovers")
-        hovers_page.click()
-        action = webdriver.ActionChains(self.driver)
-        # same class items with hover attribute can be found using Xpath and value as index of the element
-        hover_element = self.driver.find_element(By.XPATH, '// *[ @ id = "content"] / div / div[1] / img')
-        action.move_to_element(hover_element).perform()
-        detail_hover = self.driver.find_element(By.LINK_TEXT, "View profile")
-        # make a try bloc to raise assertion -> link appears under element when hovering in this case
-        # use the no such element to catch the exception
-        try:
-            assert detail_hover.is_displayed()
-        except NoSuchElementException:
-            raise AssertionError(f"{detail_hover} is not present on the page")
+    # Hover over the first user avatar image
+    first_avatar = page.get_by_role("img", name="User Avatar").first
+    first_avatar.hover()
 
-
-if __name__ == "__main__":
-    unittest.main()
+    # Verify that the "View profile" link is visible
+    view_profile_link = page.get_by_role("link", name="View profile").first
+    expect(view_profile_link).to_be_visible()

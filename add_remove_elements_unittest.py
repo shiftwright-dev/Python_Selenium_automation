@@ -1,43 +1,26 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-import unittest
-### import time
-# use time.sleep if you want to see the results or the actions
-# remove or comment time.sleep after you saw the test running as desired
+from playwright.sync_api import Page, expect
 
 
-class AddRemoveElements(unittest.TestCase):
+def test_add_remove_elements(page: Page):
+    # Set window size
+    page.set_viewport_size({"width": 1250, "height": 850})
 
-    def setUp(self):
-        self.driver = webdriver.Chrome()
-        self.driver.get('https://the-internet.herokuapp.com')
-        self.driver.set_window_size(1250, 850)
-        self.driver.implicitly_wait(10)
+    # Navigate to the-internet homepage
+    page.goto("https://the-internet.herokuapp.com")
 
-    def tearDown(self):
-        self.driver.quit()
+    # Click on "Add/Remove Elements" link
+    page.get_by_role("link", name="Add/Remove Elements").click()
 
-    def test_add_remove_elements(self):
-        self.driver.find_element(By.LINK_TEXT, "Add/Remove Elements").click()
-        # use a for loop to click multiple times on the same element
-        # inside the for loop find the element and pass the .click() on the same line
-        for _ in range(10):
-            self.driver.find_element(By.XPATH, "//button[text()='Add Element']").click()
-        # same loop situation after the elements have been added
+    # Click "Add Element" button 10 times
+    add_button = page.get_by_role("button", name="Add Element")
+    for _ in range(10):
+        add_button.click()
 
-        ### time.sleep(2)
+    # Click the added elements 8 times to remove them
+    # Since they are removed from the DOM, we always click the first available one
+    delete_buttons = page.locator(".added-manually")
+    for _ in range(8):
+        delete_buttons.first.click()
 
-        for n in range(8):
-            self.driver.find_element(By.CLASS_NAME, "added-manually").click()
-        ### time.sleep(2)
-
-        # getting the len of remaining elements
-        # use driver.find_elements, so it will generate a list and len() can be extracted
-        # if you user driver.find_element -> you will have a len() error
-        remaining_elements = len(self.driver.find_elements(By.CLASS_NAME, "added-manually"))
-        # assertion to check the len against the actual difference from the loops
-        self.assertEqual(remaining_elements, 2, )
-
-
-if __name__ == "__main__":
-    unittest.main()
+    # Assert that the remaining elements count is exactly 2
+    expect(delete_buttons).to_have_count(2)
